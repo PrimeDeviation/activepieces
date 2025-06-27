@@ -169,6 +169,32 @@ export const userService = {
             platformId,
         })
     },
+
+    async getBySupabaseId({ supabaseUserId, platformId }: GetBySupabaseIdParams): Promise<User | null> {
+        return userRepo().findOneBy({
+            externalId: supabaseUserId,
+            platformId,
+        })
+    },
+
+    async createWithSupabaseId(params: CreateWithSupabaseIdParams): Promise<User> {
+        if (!isNil(params.platformId)) {
+            await checkQuotaOrThrow({
+                platformId: params.platformId,
+                metric: PlatformUsageMetric.USER_SEATS,
+            })
+        }
+
+        const user: NewUser = {
+            id: apId(),
+            identityId: params.identityId || apId(), // Use a placeholder for Supabase users
+            platformRole: params.platformRole,
+            status: UserStatus.ACTIVE,
+            externalId: params.supabaseUserId, // Store Supabase ID here
+            platformId: params.platformId,
+        }
+        return userRepo().save(user)
+    },
 }
 
 
@@ -241,4 +267,16 @@ type IdParams = {
 type UpdatePlatformIdParams = {
     id: UserId
     platformId: string
+}
+
+type GetBySupabaseIdParams = {
+    supabaseUserId: string
+    platformId: string
+}
+
+type CreateWithSupabaseIdParams = {
+    supabaseUserId: string
+    platformId: string | null
+    platformRole: PlatformRole
+    identityId?: string
 }

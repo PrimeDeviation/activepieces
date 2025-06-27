@@ -5,8 +5,9 @@ import { system } from '../helper/system/system'
 import { userService } from '../user/user-service'
 import { supabaseAuthUtils } from './supabase-auth-utils'
 
-const SUPABASE_URL = system.getOrThrow('SUPABASE_URL')
-const SUPABASE_SERVICE_ROLE_KEY = system.getOrThrow('SUPABASE_SERVICE_ROLE_KEY')
+// Use localhost Supabase by default for development
+const SUPABASE_URL = system.get('SUPABASE_URL') || 'http://127.0.0.1:54321'
+const SUPABASE_SERVICE_ROLE_KEY = system.get('SUPABASE_SERVICE_ROLE_KEY') || 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZS1kZW1vIiwicm9sZSI6InNlcnZpY2Vfcm9sZSIsImV4cCI6MTk4MzgxMjk5Nn0.EGIM96RAZx35lJzdJsyH-qQwv8Hdp7fsn3W0YpN81IU'
 
 interface SupabaseUser {
   id: string
@@ -61,16 +62,28 @@ export const supabaseAuthService = (log: FastifyBaseLogger) => {
           })
         }
 
-        // Create platform membership if platformId is provided
+        // Create Activepieces user record
+        let activepiecesUser
         if (params.platformId) {
+          // Create user as member of existing platform
           await this.createPlatformMembership(data.user.id, params.platformId, PlatformRole.MEMBER)
+          activepiecesUser = await userService.createWithSupabaseId({
+            supabaseUserId: data.user.id,
+            platformId: params.platformId,
+            platformRole: PlatformRole.MEMBER
+          })
         } else {
           // Create personal platform for new users
-          await this.createPersonalPlatform(data.user)
+          const personalPlatformId = await this.createPersonalPlatform(data.user)
+          activepiecesUser = await userService.createWithSupabaseId({
+            supabaseUserId: data.user.id,
+            platformId: personalPlatformId,
+            platformRole: PlatformRole.OWNER
+          })
         }
 
         // Get user context and generate response
-        return await this.getUserAuthResponse(data.user.id, params.platformId)
+        return await this.getUserAuthResponse(data.user.id, params.platformId || activepiecesUser.platformId)
       } catch (error) {
         log.error('Supabase signup error:', error)
         throw error instanceof ActivepiecesError ? error : new ActivepiecesError({

@@ -5,6 +5,7 @@ import { AnonymousAuthnHandler } from './authn/anonymous-authn-handler'
 import { AppSumoAuthnHandler } from './authn/app-sumo-authn-handler'
 import { GlobalApiKeyAuthnHandler } from './authn/global-api-key-authn-handler'
 import { PlatformApiKeyAuthnHandler } from './authn/platform-api-key-authn-handler'
+import { SupabaseAuthnHandler } from './authn/supabase-authn-handler'
 import { PrincipalTypeAuthzHandler } from './authz/principal-type-authz-handler'
 import { ProjectAuthzHandler } from './authz/project-authz-handler'
 
@@ -12,6 +13,7 @@ const AUTHN_HANDLERS = [
     new AppSumoAuthnHandler(),
     new GlobalApiKeyAuthnHandler(),
     new PlatformApiKeyAuthnHandler(),
+    new SupabaseAuthnHandler(), // Try Supabase auth before JWT auth
     new AccessTokenAuthnHandler(),
     new AnonymousAuthnHandler(),
 ]

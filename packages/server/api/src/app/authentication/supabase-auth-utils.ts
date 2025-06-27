@@ -5,8 +5,9 @@ import { system } from '../helper/system/system'
 import { projectService } from '../project/project-service'
 import { userService } from '../user/user-service'
 
-const SUPABASE_URL = system.getOrThrow('SUPABASE_URL')
-const SUPABASE_SERVICE_ROLE_KEY = system.getOrThrow('SUPABASE_SERVICE_ROLE_KEY')
+// Use localhost Supabase by default for development
+const SUPABASE_URL = system.get('SUPABASE_URL') || 'http://127.0.0.1:54321'
+const SUPABASE_SERVICE_ROLE_KEY = system.get('SUPABASE_SERVICE_ROLE_KEY') || 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZS1kZW1vIiwicm9sZSI6InNlcnZpY2Vfcm9sZSIsImV4cCI6MTk4MzgxMjk5Nn0.EGIM96RAZx35lJzdJsyH-qQwv8Hdp7fsn3W0YpN81IU'
 
 const supabase = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, {
   auth: {
@@ -142,9 +143,9 @@ export const supabaseAuthUtils = {
   async findActivepiecesUserBySupabaseId(supabaseUserId: string, platformId: string): Promise<User | null> {
     try {
       // Try to find user by externalId (Supabase ID)
-      const user = await userService.getByPlatformAndExternalId({
-        platformId,
-        externalId: supabaseUserId
+      const user = await userService.getBySupabaseId({
+        supabaseUserId,
+        platformId
       })
       
       return user
